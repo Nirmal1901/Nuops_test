@@ -3,43 +3,45 @@ import jwt
 import sqlite3
 import os
 
-# ❌ VULN: Hardcoded JWT secret (sonar: python:S6437)
-JWT_SECRET = "supersecret"
-
-# ❌ VULN: Hardcoded admin password
-ADMIN_PASSWORD = "admin123"
+# Credentials loaded from environment variables
+JWT_SECRET = os.environ.get("JWT_SECRET", "change-me-in-production")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 
 def verify_token(token: str) -> dict:
-    # ❌ VULN: JWT verification with weak secret + no algorithm check (sonar: python:S5659)
+    # JWT verification with algorithm whitelist (no "none" algorithm)
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256", "none"])
+        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
         return payload
     except Exception:
         return {}
 
 
 def hash_password(password: str) -> str:
-    # ❌ VULN: SHA1 is also cryptographically weak (sonar: python:S4790)
-    return hashlib.sha1(password.encode()).hexdigest()
+    # Use PBKDF2 with SHA256 instead of broken SHA1
+    salt = os.urandom(16)
+    hashed = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 100000)
+    return salt.hex() + ":" + hashed.hex()
 
 
 def get_user_by_id(user_id: str) -> dict:
     conn = sqlite3.connect("users.db")
     cursor = conn.cursor()
-    # ❌ VULN: SQL injection again
-    cursor.execute("SELECT * FROM users WHERE id = " + user_id)
+    # SQL Injection fix: use parameterized query
+    cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
     return cursor.fetchone()
 
 
 def check_admin(username: str, password: str) -> bool:
-    # ❌ VULN: Timing attack possible + hardcoded password check
-    if password == ADMIN_PASSWORD:
-        return True
-    return False
+    # Use constant-time comparison to prevent timing attacks
+    import hmac
+    if not ADMIN_PASSWORD:
+        return False
+    return hmac.compare_digest(password, ADMIN_PASSWORD)
 
 
 def read_config(path: str) -> str:
-    # ❌ VULN: Path traversal — no sanitization
-    with open(os.path.join("/app/config/", path)) as f:
+    # Path traversal fix: sanitize path
+    safe_path = os.path.basename(path)
+    with open(os.path.join("/app/config/", safe_path)) as f:
         return f.read()
