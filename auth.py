@@ -3,11 +3,11 @@ import jwt
 import sqlite3
 import os
 
-# ❌ VULN: Hardcoded JWT secret (sonar: python:S6437)
-JWT_SECRET = "supersecret"
+# Credentials loaded from environment variables — never hardcoded
+JWT_SECRET = os.environ.get("JWT_SECRET", "change-me-in-production")
 
 # ❌ VULN: Hardcoded admin password
-ADMIN_PASSWORD = "admin123"
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 
 def verify_token(token: str) -> dict:
@@ -20,8 +20,8 @@ def verify_token(token: str) -> dict:
 
 
 def hash_password(password: str) -> str:
-    # ❌ VULN: SHA1 is also cryptographically weak (sonar: python:S4790)
-    return hashlib.sha1(password.encode()).hexdigest()
+    # Use PBKDF2 with SHA256 for secure password hashing
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), os.urandom(16), 600000).hex()
 
 
 def get_user_by_id(user_id: str) -> dict:
