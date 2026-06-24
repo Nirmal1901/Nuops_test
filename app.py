@@ -10,10 +10,10 @@ app = Flask(__name__)
 
 # ❌ VULN 1: Hardcoded credentials (sonar: python:S6437, S2068)
 DATABASE = "users.db"
-SECRET_KEY = "hardcoded_secret_123"
+SECRET_KEY = os.getenv('SECRET_KEY')
 AWS_ACCESS_KEY = "AKIAIOSFODNN7EXAMPLE"
-AWS_SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
-DB_PASSWORD = "admin123"
+AWS_SECRET = os.getenv('AWS_SECRET')
+DB_PASSWORD = os.getenv('DB_PASSWORD')
 
 
 def get_db():

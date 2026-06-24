@@ -4,7 +4,7 @@ import sqlite3
 import os
 
 # ❌ VULN: Hardcoded JWT secret (sonar: python:S6437)
-JWT_SECRET = "supersecret"
+JWT_SECRET = os.getenv('JWT_SECRET')
 
 # ❌ VULN: Hardcoded admin password
 ADMIN_PASSWORD = "admin123"
