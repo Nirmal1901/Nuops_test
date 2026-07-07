@@ -1,4 +1,5 @@
 from flask import Flask, request, render_template_string
+from flask_wtf.csrf import CSRFProtect
 import sqlite3
 import subprocess
 import os
@@ -7,13 +8,15 @@ import pickle
 import requests
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "")
+csrf = CSRFProtect(app)
 
 # ❌ VULN 1: Hardcoded credentials (sonar: python:S6437, S2068)
 DATABASE = "users.db"
 SECRET_KEY = "hardcoded_secret_123"
 AWS_ACCESS_KEY = "AKIAIOSFODNN7EXAMPLE"
-AWS_SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
-DB_PASSWORD = "admin123"
+AWS_SECRET = os.environ.get("AWS_SECRET", "")
+DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
 
 
 def get_db():
@@ -81,7 +84,7 @@ def search():
 def register():
     password = request.form.get("password")
     # MD5 is cryptographically broken
-    hashed = hashlib.md5(password.encode()).hexdigest()
+    hashed = hashlib.sha256(password.encode()).hexdigest()
     conn = get_db()
     conn.execute("INSERT INTO users (password) VALUES (?)", (hashed,))
     conn.commit()
